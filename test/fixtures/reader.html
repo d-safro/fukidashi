@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>Fukidashi test reader</title>
+<style>
+  body { margin: 0; background: #222; color: #ddd; font-family: sans-serif; text-align: center; }
+  img.page { display: block; margin: 12px auto; max-width: 100%; width: 800px; height: auto; }
+</style>
+<h3>テスト漫画 第1話</h3>
+<img src="icon-small.png" width="32" height="32" alt="icon (must be ignored)">
+<img class="page" id="p1" src="page-ja.png" alt="page 1">
+<picture>
+  <source srcset="page-ja.png?2 1x" type="image/png">
+  <img class="page" id="p2" src="page-ja.png?2" alt="page 2 (picture/srcset)">
+</picture>
+<!-- served from another origin without CORS headers, like an image CDN -->
+<img class="page" id="p3" src="__ALT_ORIGIN__/page-ja.png?3" alt="page 3 (cross-origin)">
+</html>

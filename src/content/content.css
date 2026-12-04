@@ -1,0 +1,14 @@
+/* Fukidashi: per-image status hints. Kept minimal so page layout is never affected. */
+img[data-fukidashi="working"] {
+  outline: 3px dashed rgba(214, 51, 108, 0.85) !important;
+  outline-offset: -3px !important;
+  animation: fukidashi-pulse 1.1s ease-in-out infinite alternate !important;
+}
+img[data-fukidashi="failed"] {
+  outline: 3px solid rgba(240, 140, 0, 0.9) !important;
+  outline-offset: -3px !important;
+}
+@keyframes fukidashi-pulse {
+  from { outline-color: rgba(214, 51, 108, 0.9); }
+  to { outline-color: rgba(214, 51, 108, 0.25); }
+}

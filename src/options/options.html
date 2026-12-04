@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fukidashi settings</title>
+<link rel="stylesheet" href="../ui.css">
+</head>
+<body class="options">
+  <main>
+    <header>
+      <img src="../icons/icon.svg" width="40" height="40" alt="">
+      <div>
+        <h1>Fukidashi settings</h1>
+        <p class="sub">Local manga translator for Firefox-based browsers</p>
+      </div>
+    </header>
+
+    <section>
+      <h2>Translator</h2>
+      <label class="row"><span>Engine</span>
+        <select id="engine">
+          <option value="builtin">Built-in (FuguMT) – runs inside the browser</option>
+          <option value="llm">Local LLM server on this computer</option>
+        </select>
+      </label>
+      <p class="hint">The built-in translator is a plain translation model with no content filter. A local LLM gives noticeably more natural dialogue because it sees the whole page as context. If the LLM refuses or skips a line, that line is translated by the built-in model instead, so nothing is ever dropped or bleeped.</p>
+
+      <fieldset id="llmbox">
+        <legend>Local LLM server</legend>
+        <label class="row"><span>API</span>
+          <select id="api">
+            <option value="ollama">Ollama</option>
+            <option value="openai">OpenAI-compatible (llama.cpp, LM Studio, KoboldCpp…)</option>
+          </select>
+        </label>
+        <label class="row"><span>Address</span><input id="url" type="text" spellcheck="false" placeholder="http://127.0.0.1:11434"></label>
+        <label class="row"><span>Model</span>
+          <input id="model" type="text" spellcheck="false" list="models" placeholder="e.g. gemma3:12b">
+          <datalist id="models"></datalist>
+        </label>
+        <div class="row"><button id="detect">Find models on this computer</button><span id="llmstatus" class="hint"></span></div>
+        <p class="hint">Ollama only answers browser extensions it has been told about. Start it with <code>OLLAMA_ORIGINS="moz-extension://*"</code> (for the systemd service: <code>systemctl edit ollama</code>, add <code>Environment="OLLAMA_ORIGINS=moz-extension://*"</code>, restart).</p>
+        <p class="hint">Only <code>127.0.0.1</code>, <code>localhost</code> and <code>[::1]</code> are accepted. Any other address is rejected, and the extension's security policy blocks it as well.</p>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2>Lettering</h2>
+      <label class="row switch"><input type="checkbox" id="uppercase"><span>ALL-CAPS comic lettering</span></label>
+    </section>
+
+    <section>
+      <h2>Which images</h2>
+      <label class="row"><span>Minimum width (px)</span><input id="minWidth" type="number" min="50" max="4000" step="10"></label>
+      <label class="row"><span>Minimum height (px)</span><input id="minHeight" type="number" min="50" max="4000" step="10"></label>
+      <h3>Sites translated automatically</h3>
+      <ul id="sites" class="sites"></ul>
+    </section>
+
+    <section>
+      <h2>Privacy</h2>
+      <ul class="plain">
+        <li>Text detection, OCR and translation run on this computer, from model files shipped inside the extension.</li>
+        <li>The extension's background page is restricted by its content-security policy to itself and to loopback addresses. It cannot contact any internet host.</li>
+        <li>No telemetry, no accounts, no API keys. Translated pages are cached in memory only and are gone when the browser closes.</li>
+        <li>No word lists, masking or softening: profanity and crude language are translated as written.</li>
+      </ul>
+      <div class="row"><button id="clear">Clear translation cache</button><span id="cleared" class="hint"></span></div>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

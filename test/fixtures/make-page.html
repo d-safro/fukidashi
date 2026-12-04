@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- Source for the synthetic manga test page (rendered to page-ja.png with
+     `firefox --headless --screenshot`). Original content, no third-party art. -->
+<html lang="ja">
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #fff; }
+  .page { position: relative; width: 1100px; height: 1560px; background: #fff; overflow: hidden;
+          font-family: "Noto Sans CJK JP", "Noto Sans JP", sans-serif; font-weight: 700; color: #111; }
+  .panel { position: absolute; border: 5px solid #111; overflow: hidden; }
+  .tone { background-image: radial-gradient(#555 28%, transparent 30%); background-size: 7px 7px; background-color: #ddd; }
+  .tone2 { background-image: repeating-linear-gradient(115deg, #bbb 0 2px, #f4f4f4 2px 9px); }
+  .dark { background: linear-gradient(160deg, #2a2a2a, #777 60%, #333); }
+  .sky { background: linear-gradient(#cfcfcf, #f6f6f6); }
+  .fig { position: absolute; background: #f3f3f3; border: 4px solid #111; border-radius: 48% 48% 40% 40%; }
+  .fig::before, .fig::after { content: ""; position: absolute; top: 38%; width: 14%; height: 9%; background: #111; border-radius: 50%; }
+  .fig::before { left: 24%; } .fig::after { right: 24%; }
+  .hair { position: absolute; background: #111; border-radius: 60% 60% 10% 10%; }
+  .bubble { position: absolute; background: #fff; border: 4px solid #111; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; }
+  .bubble.spiky { border-radius: 18% 30% 22% 34% / 30% 20% 34% 22%; border-width: 6px; }
+  .bubble.box { border-radius: 6px; }
+  .v { writing-mode: vertical-rl; text-orientation: upright; line-height: 1.35; letter-spacing: 1px; white-space: pre; }
+  .h { white-space: pre; line-height: 1.3; }
+  .free { position: absolute; }
+</style>
+<div class="page">
+  <!-- panel 1 -->
+  <div class="panel sky" style="left:30px; top:30px; width:1040px; height:470px;">
+    <div class="hair" style="left:400px; top:120px; width:250px; height:190px;"></div>
+    <div class="fig" style="left:420px; top:170px; width:210px; height:330px;"></div>
+    <div class="bubble" style="right:40px; top:30px; width:250px; height:360px;">
+      <div class="v" style="font-size:36px;">今日は本当に
+いい天気だな。
+散歩に行こう。</div>
+    </div>
+    <div class="bubble" style="left:50px; top:60px; width:230px; height:330px;">
+      <div class="v" style="font-size:34px;">待って！
+財布を家に
+忘れてきた！</div>
+    </div>
+  </div>
+  <!-- panel 2 -->
+  <div class="panel tone" style="left:30px; top:520px; width:500px; height:500px;">
+    <div class="hair" style="left:40px; top:210px; width:220px; height:170px;"></div>
+    <div class="fig" style="left:55px; top:255px; width:190px; height:300px;"></div>
+    <div class="bubble spiky" style="right:25px; top:30px; width:230px; height:400px;">
+      <div class="v" style="font-size:40px;">ふざけんな、
+このクソ野郎！</div>
+    </div>
+  </div>
+  <!-- panel 3 -->
+  <div class="panel tone2" style="left:550px; top:520px; width:520px; height:500px;">
+    <div class="hair" style="left:270px; top:190px; width:220px; height:170px;"></div>
+    <div class="fig" style="left:285px; top:235px; width:190px; height:300px;"></div>
+    <div class="bubble" style="left:30px; top:35px; width:220px; height:300px;">
+      <div class="v" style="font-size:32px;">お前には
+関係ない
+だろう。</div>
+    </div>
+    <div class="bubble" style="left:60px; top:360px; width:150px; height:120px;">
+      <div class="v" style="font-size:30px;">…え？</div>
+    </div>
+  </div>
+  <!-- panel 4 -->
+  <div class="panel dark" style="left:30px; top:1040px; width:1040px; height:490px;">
+    <div class="bubble box" style="right:30px; top:25px; width:120px; height:420px;">
+      <div class="v" style="font-size:30px;">その夜、事件は起きた。</div>
+    </div>
+    <div class="bubble" style="left:360px; top:60px; width:320px; height:190px;">
+      <div class="h" style="font-size:34px;">助けてくれ！
+誰かいないのか！</div>
+    </div>
+    <div class="free v" style="left:110px; top:60px; font-size:44px; color:#fff; -webkit-text-stroke: 2px #000; paint-order: stroke fill;">絶対に許さない</div>
+    <div class="bubble" style="left:400px; top:270px; width:200px; height:205px;">
+      <div class="v" style="font-size:24px;">もう二度と
+会いたくない。</div>
+    </div>
+  </div>
+</div>
+</html>

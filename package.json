@@ -1,0 +1,28 @@
+{
+  "name": "fukidashi",
+  "version": "0.1.0",
+  "description": "Fully local manga translator for Firefox-based browsers (Japanese <-> English).",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "fetch-models": "node scripts/fetch-models.mjs",
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "start": "web-ext run --source-dir dist",
+    "package": "npm run build && web-ext build --source-dir dist --artifacts-dir web-ext-artifacts --overwrite-dest",
+    "test:pipeline": "node test/pipeline.node.mjs",
+    "test:e2e": "node test/e2e.firefox.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/comic-neue": "^5.3.0",
+    "@huggingface/transformers": "^4.3.2",
+    "esbuild": "^0.28.2",
+    "geckodriver": "^8.0.0",
+    "onnxruntime-node": "^1.30.0",
+    "onnxruntime-web": "^1.31.0-dev.20260914-8d85527a0",
+    "selenium-webdriver": "^4.51.0",
+    "sharp": "^0.35.6",
+    "web-ext": "^10.9.0"
+  }
+}

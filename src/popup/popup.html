@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../ui.css">
+<style>body { width: 320px; }</style>
+</head>
+<body class="popup">
+  <header>
+    <img src="../icons/icon.svg" width="26" height="26" alt="">
+    <div>
+      <h1>Fukidashi</h1>
+      <p class="sub">Local manga translator · 日本語 → English</p>
+    </div>
+  </header>
+
+  <button id="translate" class="primary">Translate this page</button>
+  <button id="toggle">Show originals / translations</button>
+
+  <label class="row switch">
+    <input type="checkbox" id="auto">
+    <span>Always translate on <b id="host">this site</b></span>
+  </label>
+
+  <label class="row">
+    <span>Translator</span>
+    <select id="engine">
+      <option value="builtin">Built-in (FuguMT, fast)</option>
+      <option value="llm">Local LLM (better, needs Ollama etc.)</option>
+    </select>
+  </label>
+  <p id="llmhint" class="hint" hidden></p>
+
+  <p id="status" class="status"></p>
+
+  <footer>
+    <span class="lock">● 100% local · nothing uploaded · no filters</span>
+    <a href="#" id="options">Settings</a>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>
