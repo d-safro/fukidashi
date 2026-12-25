@@ -6,6 +6,6 @@ Comment=Translate folders of manga pages on this computer
 Exec=fukidashi serve
 Icon=fukidashi
 Terminal=false
-Categories=Graphics;Utility;
+Categories=Graphics;
 Keywords=manga;manhwa;comic;translate;translator;ocr;
 StartupNotify=false

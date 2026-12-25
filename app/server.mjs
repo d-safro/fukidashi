@@ -229,11 +229,14 @@ export async function startServer({ port = 7575, open = true, device = 'cpu', co
     const running = await ollama.isRunning(ollamaUrl());
     return { running, startedByApp: !!ollamaChild, installed: !!(await ollama.findBinary()), loaded: running ? await ollama.loadedModels(ollamaUrl()).catch(() => []) : [] };
   }
-  async function startLlm() {
-    if (!ollama || ollamaChild) return;
-    const r = await ollama.ensureServer({ url: ollamaUrl(), log }).catch(() => null);
-    if (r?.started) ollamaChild = r.child;
-    if (r?.running) forgetLocalLLM();
+  let llmStarting = null; // pending start: LLM look-ups wait for it instead of reporting "nothing running"
+  function startLlm() {
+    if (!ollama || ollamaChild) return Promise.resolve();
+    return (llmStarting ||= (async () => {
+      const r = await ollama.ensureServer({ url: ollamaUrl(), log }).catch(() => null);
+      if (r?.started) ollamaChild = r.child;
+      if (r?.running) forgetLocalLLM();
+    })().finally(() => (llmStarting = null)));
   }
   /** Unload every model; with stop=true also end the server if this app started it. */
   async function llmOff({ stop = false } = {}) {
@@ -717,6 +720,7 @@ export async function startServer({ port = 7575, open = true, device = 'cpu', co
       }
       if (queue.waiting >= MAX_WAITING) throw new HttpError(429, 'Too many pages are waiting; try again in a moment');
       const engine = await getEngine();
+      if (llmStarting) await llmStarting;
       const r = await queue.run(() => engine.translateImage(image, settings), true);
       if (r.unchanged) return json(res, 200, { ok: true, unchanged: true, blocks: [] }, cors);
       return json(res, 200, { ok: true, mime: IMAGE_MIME[settings.format], image: r.image.toString('base64'), blocks: r.blocks, engine: r.engine, note: r.note || '', timings: r.timings }, cors);
@@ -794,6 +798,7 @@ export async function startServer({ port = 7575, open = true, device = 'cpu', co
       allow('GET');
       const custom = q.get('url');
       const preferred = custom ? { api: q.get('api') === 'openai' ? 'openai' : 'ollama', url: loopbackUrl(custom, 'LLM server'), model: q.get('model') || '' } : saved.llm;
+      if (llmStarting) await llmStarting; // Ollama is being started right now
       if (custom || q.get('refresh')) forgetLocalLLM();
       const found = await findLocalLLM(preferred);
       let models = [];
@@ -809,6 +814,7 @@ export async function startServer({ port = 7575, open = true, device = 'cpu', co
     }
     if (path === '/api/llm/state') {
       allow('GET');
+      if (llmStarting) await llmStarting;
       return json(res, 200, { ok: true, ...(await llmState()), llmStart: saved.llmStart, llmOffOnExit: saved.llmOffOnExit });
     }
     if (path === '/api/llm/off') {

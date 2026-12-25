@@ -229,13 +229,18 @@ The extension works in Tor Browser at the **Standard** security level (the
 Safer and Safest levels switch off WebAssembly, which the models need). Tor
 Browser does not keep unsigned add-ons, so it is loaded per session:
 
-1. Copy the built extension to a place Tor Browser can read. For the Flatpak
-   Tor Browser Launcher that is its own data folder:
-   `cp -al dist ~/.var/app/org.torproject.torbrowser-launcher/data/fukidashi-extension`
-2. In Tor Browser open `about:debugging#/runtime/this-firefox` → *Load
-   Temporary Add-on…* → pick `manifest.json` in that folder.
-3. Open `about:addons` → Fukidashi → set **Run in Private Windows** to *Allow*
-   (Tor Browser is always in private mode; without this the add-on does nothing).
+```bash
+bash scripts/tor-setup.sh
+```
+
+copies the built extension to a place Tor Browser can read (for the Flatpak
+Tor Browser Launcher that is its own data folder) and prints these steps:
+
+1. In Tor Browser open `about:debugging#/runtime/this-firefox` → *Load
+   Temporary Add-on…* → pick `manifest.json` in the folder the script named.
+2. First time only: `about:addons` → Fukidashi → set **Run in Private
+   Windows** to *Allow* (Tor Browser is always in private mode; without this
+   the add-on does nothing).
 
 On its own, the extension uses the built-in translators there, and saved pages
 last until Tor Browser closes. Tor Browser blocks every connection to programs
@@ -243,6 +248,9 @@ on your computer, so the desktop app and local LLMs are out of reach unless
 you add one exception in `about:config`:
 
 `network.proxy.no_proxies_on` = `127.0.0.1:7575`
+
+(`bash scripts/tor-setup.sh --allow-app` writes that into the profile's
+`user.js` for you; `--undo` removes it.)
 
 With that set and the desktop app running, Tor Browser gets the same speed and
 translation quality as Firefox. Connections to that port never leave your
