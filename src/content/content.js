@@ -15,7 +15,7 @@ let active = false;
 let showOriginals = false;
 let io = null;
 let mo = null;
-const counters = { working: 0, done: 0, failed: 0, total: 0 };
+const counters = { working: 0, done: 0, failed: 0, total: 0, cached: 0 };
 
 // --- status toast -----------------------------------------------------------
 let toastEl = null;
@@ -42,7 +42,7 @@ function toast(text, { sticky = false } = {}) {
 
 function reportProgress() {
   if (counters.working > 0) toast(`Fukidashi · translating… ${counters.done}/${counters.total}`, { sticky: true });
-  else if (counters.total) toast(`Fukidashi · ${counters.done} page${counters.done === 1 ? '' : 's'} translated` + (counters.failed ? `, ${counters.failed} failed` : ''));
+  else if (counters.total) toast(`Fukidashi · ${counters.done} page${counters.done === 1 ? '' : 's'} translated` + (counters.cached ? ` (${counters.cached} from saved pages)` : '') + (counters.failed ? `, ${counters.failed} failed` : ''));
 }
 
 // --- image selection --------------------------------------------------------
@@ -141,9 +141,18 @@ async function translateImage(img, { force = false } = {}) {
   counters.total++;
   reportProgress();
   try {
-    const { bytes, mime } = await readBytes(img);
-    const res = await browser.runtime.sendMessage({ type: 'translate', bytes, mime });
+    // Seen this page before? Then it comes straight from the saved pages.
+    let res = null;
+    if (/^https?:/.test(key)) {
+      const found = await browser.runtime.sendMessage({ type: 'lookup', url: key });
+      if (found?.hit) res = found.result;
+    }
+    if (!res) {
+      const { bytes, mime } = await readBytes(img);
+      res = await browser.runtime.sendMessage({ type: 'translate', bytes, mime, url: key });
+    }
     if (!res || !res.ok) throw new Error(res?.error || 'no response');
+    if (res.cached) counters.cached++;
     st.status = 'done';
     st.blocks = res.blocks || [];
     if (res.unchanged) {
@@ -211,7 +220,8 @@ function activate() {
         translateImage(img);
       }
     },
-    { rootMargin: '150% 0px 150% 0px' },
+    // 'all': do not wait for scrolling, queue every page image right away
+    { rootMargin: settings.ahead === 'all' ? '100000px 0px 100000px 0px' : '200% 0px 200% 0px' },
   );
   mo = new MutationObserver((muts) => {
     for (const m of muts) {
@@ -271,6 +281,24 @@ browser.runtime.onMessage.addListener((msg) => {
     case 'deactivate':
       deactivate();
       return Promise.resolve(true);
+    case 'reset': {
+      // languages or translator changed: put the originals back and start over
+      const was = active;
+      deactivate();
+      for (const img of tracked) {
+        state.delete(img);
+        img.removeAttribute(ATTR);
+      }
+      tracked.clear();
+      for (const v of byKey.values()) if (v.url) URL.revokeObjectURL(v.url);
+      byKey.clear();
+      Object.assign(counters, { working: 0, done: 0, failed: 0, total: 0, cached: 0 });
+      showOriginals = false;
+      return init().then(() => {
+        if (was) activate();
+        return true;
+      });
+    }
     case 'toggle-original':
       setOriginals(!showOriginals);
       toast(showOriginals ? 'Fukidashi · showing originals' : 'Fukidashi · showing translations');

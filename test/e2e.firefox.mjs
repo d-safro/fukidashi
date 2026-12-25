@@ -14,6 +14,22 @@ const UUID = '5f9d6c1e-7a3b-4c2d-9e8f-0a1b2c3d4e5f';
 const ADDON_ID = 'fukidashi@localhost.invalid';
 const headed = process.argv.includes('--headed');
 const llmModel = (process.argv.find((a) => a.startsWith('--llm=')) || '').slice(6);
+const appUrl = (process.argv.find((a) => a.startsWith('--app=')) || '').slice(6);
+const engineArg = (process.argv.find((a) => a.startsWith('--engine=')) || '').slice(9);
+// --binary=<path> tests another Firefox-based browser (e.g. Tor Browser's firefox.real);
+// --pref=name=value (repeatable) sets extra preferences in the throwaway test profile.
+const binary = (process.argv.find((a) => a.startsWith('--binary=')) || '').slice(9);
+// --memory-only: the browser keeps nothing on disk (Tor Browser, permanent private browsing)
+const memoryOnly = process.argv.includes('--memory-only');
+const extraPrefs = Object.fromEntries(
+  process.argv
+    .filter((a) => a.startsWith('--pref='))
+    .map((a) => {
+      const [k, ...rest] = a.slice(7).split('=');
+      const v = rest.join('=');
+      return [k, v === 'true' ? true : v === 'false' ? false : /^-?\d+$/.test(v) ? Number(v) : v];
+    }),
+);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- static server for the fixture reader -----------------------------------
@@ -22,7 +38,8 @@ const server = createServer(async (req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let body = await readFile(join(ROOT, 'test/fixtures', path));
-    if (path.endsWith('.html')) body = body.toString().replaceAll('__ALT_ORIGIN__', `http://localhost:${server.address().port}`);
+    const lang = new URL(req.url, 'http://x').searchParams.get('lang') || 'ja';
+    if (path.endsWith('.html')) body = body.toString().replaceAll('__ALT_ORIGIN__', `http://localhost:${server.address().port}`).replaceAll('__LANG__', lang);
     res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream', 'Cache-Control': 'max-age=3600' });
     res.end(body);
   } catch {
@@ -59,6 +76,7 @@ try {
       alwaysMatch: {
         browserName: 'firefox',
         'moz:firefoxOptions': {
+          ...(binary ? { binary } : {}),
           args: headed ? [] : ['-headless'],
           prefs: {
             'extensions.webextensions.uuids': JSON.stringify({ [ADDON_ID]: UUID }),
@@ -66,6 +84,7 @@ try {
             'datareporting.policy.dataSubmissionEnabled': false,
             'toolkit.telemetry.enabled': false,
             'app.update.auto': false,
+            ...extraPrefs,
           },
         },
       },
@@ -74,7 +93,7 @@ try {
   sid = session.sessionId;
   const S = `/session/${sid}`;
   await wd('POST', `${S}/window/rect`, { width: 1100, height: 1400 });
-  await wd('POST', `${S}/moz/addon/install`, { path: DIST, temporary: true });
+  await wd('POST', `${S}/moz/addon/install`, { path: DIST, temporary: true, allowPrivateBrowsing: true });
   await wd('POST', `${S}/timeouts`, { script: 240000, pageLoad: 60000 });
   const exec = (script, args = []) => wd('POST', `${S}/execute/async`, { script: `const done = arguments[arguments.length-1]; (async () => { ${script} })().then(done, e => done({__error: String(e)}));`, args });
 
@@ -102,11 +121,15 @@ try {
     const ready = await wd('POST', `${S}/execute/sync`, { script: `return document.readyState === 'complete' && typeof browser !== 'undefined' && location.href;`, args: [] });
     if (ready) break;
     await sleep(100);
+    if (i === 49) console.log('extension page not ready:', JSON.stringify(await wd('POST', `${S}/execute/sync`, { script: `return { href: location.href, title: document.title, text: (document.body && document.body.innerText || '').slice(0, 300) };`, args: [] })));
   }
-  const patch = llmModel ? { engine: 'llm', llm: { api: 'ollama', url: 'http://127.0.0.1:11434', model: llmModel } } : { engine: 'builtin' };
+  // --app=<url> exercises the desktop-app fast path; otherwise everything runs in the browser
+  // --engine=auto lets the extension (or the app) pick the best local LLM by itself
+  const patch = { engine: engineArg || (llmModel ? 'llm' : 'builtin'), app: appUrl ? { mode: 'auto', url: appUrl } : { mode: 'off' } };
+  if (llmModel) patch.llm = { api: 'ollama', url: 'http://127.0.0.1:11434', model: llmModel };
   await exec(`await browser.runtime.sendMessage({type:'set-settings', patch: arguments[0]}); await browser.runtime.sendMessage({type:'set-auto', host:'127.0.0.1', on:true}); return true;`, [patch]);
   const t0 = Date.now();
-  const warm = await exec(`const t=performance.now(); await browser.runtime.sendMessage({type:'warmup'}); const s = await browser.runtime.sendMessage({type:'status'}); return {ms: performance.now()-t, info: s.info};`);
+  const warm = appUrl ? { skipped: true } : await exec(`const t=performance.now(); await browser.runtime.sendMessage({type:'warmup'}); return {ms: performance.now()-t};`);
   console.log('warmup', JSON.stringify(warm));
   if (warm.__error) throw new Error(warm.__error);
 
@@ -116,7 +139,7 @@ try {
   await wd('POST', `${S}/window`, { handle: tab.handle });
   await wd('POST', `${S}/url`, { url: `${SITE}/reader.html` });
 
-  const res = await exec(`
+  const WAIT = `
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
     const t0 = performance.now();
     const imgs = () => Array.from(document.images).map(i => ({ id: i.id, state: i.getAttribute('data-fukidashi'), err: i.getAttribute('data-fukidashi-error'), src: i.src.slice(0, 40), w: i.naturalWidth, h: i.naturalHeight }));
@@ -125,7 +148,8 @@ try {
       if (s.length && s.every(i => i.state === 'done' || i.state === 'failed' || i.state === 'none')) break;
       await wait(250);
     }
-    return { ms: performance.now() - t0, imgs: imgs() };`);
+    return { ms: performance.now() - t0, imgs: imgs() };`;
+  const res = await exec(WAIT);
   console.log('reader', JSON.stringify(res, null, 1));
 
   await mkdir(OUT, { recursive: true });
@@ -152,13 +176,36 @@ try {
   const toggleOk = asOriginal.every((i) => i.state === 'original' && !i.blob) && asOriginal.find((i) => i.id === 'p2').srcset && asTranslated.every((i) => i.state === 'done' && i.blob);
   console.log('toggle', toggleOk ? 'ok' : 'BROKEN', JSON.stringify({ asOriginal, asTranslated }));
 
+  // saved pages: reloading must not translate anything again
   await wd('POST', `${S}/window`, { handle: optionsTab });
-  const status = await exec(`const s = await browser.runtime.sendMessage({type:'status'}); return {stats: s.stats, info: s.info, cache: s.cacheSize, workers: s.workers};`);
+  const pre = await exec(`const s = await browser.runtime.sendMessage({type:'status'}); return { done: s.stats.done, urlHits: s.cache.urlHits };`);
+  await wd('POST', `${S}/window`, { handle: tab.handle });
+  await wd('POST', `${S}/refresh`, {});
+  const again = await exec(WAIT);
+  await wd('POST', `${S}/window`, { handle: optionsTab });
+  const after = await exec(`const s = await browser.runtime.sendMessage({type:'status', full: true}); return { done: s.stats.done, urlHits: s.cache.urlHits, cache: s.cache };`);
+  const cacheOk = after.done === pre.done && after.urlHits >= pre.urlHits + 3 && (after.cache.persistent || memoryOnly) && again.imgs.filter((i) => i.id).every((i) => i.state === 'done');
+  console.log('saved pages', cacheOk ? 'ok' : 'BROKEN', JSON.stringify({ before: pre, after, reloadMs: Math.round(again.ms) }));
+
+  // another language on the same site: Korean, remembered per site
+  await exec(`await browser.runtime.sendMessage({type:'set-langs', host:'127.0.0.1', source:'ko', target:'en'}); return true;`);
+  const koTab = await wd('POST', `${S}/window/new`, { type: 'tab' });
+  await wd('POST', `${S}/window`, { handle: koTab.handle });
+  await wd('POST', `${S}/url`, { url: `${SITE}/reader.html?lang=ko` });
+  const ko = await exec(WAIT);
+  await wd('POST', `${S}/window`, { handle: optionsTab });
+  const koStatus = await exec(`const s = await browser.runtime.sendMessage({type:'status'}); return { blocks: s.stats.lastBlocks, engine: s.stats.engine, timings: s.stats.lastTimings };`);
+  const koText = (koStatus.blocks || []).map((b) => b.text).join(' ');
+  const koOk = ko.imgs.filter((i) => i.id).every((i) => i.state === 'done') && /개새끼/.test(koText) && (koStatus.blocks || []).length >= 8;
+  console.log('korean', koOk ? 'ok' : 'BROKEN', JSON.stringify(koStatus));
+
+  await wd('POST', `${S}/window`, { handle: optionsTab });
+  const status = await exec(`const s = await browser.runtime.sendMessage({type:'status'}); return {stats: s.stats, caps: { app: s.caps.app, llm: s.caps.llm, problem: s.caps.problem }, workers: s.workers};`);
   console.log('status', JSON.stringify(status, null, 1));
   await writeFile(join(OUT, 'e2e-status.json'), JSON.stringify({ warm, res, status, totalMs: Date.now() - t0 }, null, 1));
 
   const pages = (res.imgs || []).filter((i) => i.id);
-  const ok = toggleOk && pages.length === 3 && pages.every((i) => i.state === 'done' && i.src.startsWith('blob:')) && res.imgs.find((i) => !i.id)?.state == null;
+  const ok = toggleOk && cacheOk && koOk && pages.length === 3 && pages.every((i) => i.state === 'done' && i.src.startsWith('blob:')) && res.imgs.find((i) => !i.id)?.state == null;
   failed = !ok;
   console.log(ok ? 'E2E PASS' : 'E2E FAIL');
 } catch (e) {

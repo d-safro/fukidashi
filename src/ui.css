@@ -43,3 +43,15 @@ legend { color: var(--muted); font-size: 12px; padding: 0 6px; }
 .sites li { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
 .plain { margin: 0 0 10px; padding-left: 18px; }
 .plain li { margin: 5px 0; }
+
+.langs { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.langs select { flex: 1; min-width: 0; }
+.popup button.icon { width: auto; flex: 0 0 auto; margin: 0; padding: 6px 9px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 10px 0 4px; font-size: 12px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.warn { color: #c2410c; }
+@media (prefers-color-scheme: dark) { .warn { color: #fdba74; } }
+.popup .status { min-height: 2.9em; margin: 6px 0 8px; }
+.model { margin: 8px 0; font-size: 12px; }
+.model code { display: inline-block; margin-top: 3px; user-select: all; }

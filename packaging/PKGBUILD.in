@@ -1,0 +1,24 @@
+# Maintainer: Fukidashi authors
+# Builds the Arch package from the release tarball:  makepkg -si
+# (The repository is private: download fukidashi-@VERSION@-linux-x64.tar.gz
+#  from the release page into this folder first.)
+pkgname=fukidashi
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Local manga translator: translate folders of manga pages on your own computer"
+arch=('x86_64')
+url="https://github.com/d-safro/fukidashi"
+license=('MIT')
+depends=('glibc' 'gcc-libs')
+optdepends=('xdg-utils: open the app in the browser')
+options=('!strip')
+source=("fukidashi-${pkgver}-linux-x64.tar.gz")
+sha256sums=('@SHA256@')
+
+package() {
+  install -d "$pkgdir/opt" "$pkgdir/usr/bin" "$pkgdir/usr/share/applications" "$pkgdir/usr/share/icons/hicolor/scalable/apps"
+  cp -a "$srcdir/fukidashi" "$pkgdir/opt/fukidashi"
+  ln -s /opt/fukidashi/fukidashi "$pkgdir/usr/bin/fukidashi"
+  install -m644 "$srcdir/fukidashi/share/fukidashi.desktop" "$pkgdir/usr/share/applications/fukidashi.desktop"
+  install -m644 "$srcdir/fukidashi/share/fukidashi.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/fukidashi.svg"
+}

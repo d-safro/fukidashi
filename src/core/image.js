@@ -97,3 +97,20 @@ export function median(values) {
   const a = Array.from(values).sort((x, y) => x - y);
   return a[a.length >> 1];
 }
+
+// Rotate 90° counter-clockwise (the top of the result is the right edge of the source).
+export function rotateCCW(img) {
+  const { width: w, height: h, data } = img;
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const s = (y * w + x) * 4;
+      const d = ((w - 1 - x) * h + y) * 4;
+      out[d] = data[s];
+      out[d + 1] = data[s + 1];
+      out[d + 2] = data[s + 2];
+      out[d + 3] = data[s + 3];
+    }
+  }
+  return { data: out, width: h, height: w };
+}

@@ -1,38 +1,58 @@
-# Fukidashi – local manga translator for Firefox-based browsers
+# Fukidashi – local manga translator
 
-Translates manga pages in place, Japanese → English. Text detection, OCR and
-translation all run on your own machine from model files shipped inside the
-extension. Nothing is uploaded, there is no account or API key, and there is
-no profanity filter: crude language is translated as written.
+Translates manga, manhwa, manhua and comics between **Japanese, Korean, Chinese,
+English and Spanish**, entirely on your own computer. Two front ends share one
+engine:
 
-Status: working prototype (v0.1.0), tested end to end in Firefox 161 on Linux.
+- a **Firefox extension** that translates pages in place while you read online
+- a **desktop app** (rpm, deb, Arch package, AppImage, single-file executable) that translates a folder of downloaded page images
+
+Nothing is uploaded, there is no account or API key, and there is no profanity
+filter: swearing and crude language are translated at full strength.
 
 ![A synthetic manga page before and after translation](docs/before-after.png)
 
+![A page of Pepper&Carrot (David Revoy, CC BY 4.0), Japanese edition, before and after](docs/before-after-color.jpg)
+
 ## What it does
 
-1. Finds manga-sized images on the page (`<img>`, including `<picture>`/`srcset`
-   and images served from another origin).
-2. Detects text blocks and a per-pixel text mask (comic-text-detector).
-3. Reads each block with manga-ocr (vertical and horizontal Japanese).
-4. Translates with the bundled FuguMT model, or with an LLM server running on
-   your computer (Ollama, llama.cpp, LM Studio, KoboldCpp).
-5. Erases the original lettering (flat fill in bubbles, smooth inpaint over
-   artwork), typesets the English text into the bubble, and swaps the image.
+1. Finds the text on a page (speech bubbles, captions, text over artwork).
+2. Reads it: manga-ocr for Japanese, PP-OCR line recognition for Korean,
+   Chinese, English and Spanish (vertical and horizontal text).
+3. Translates it with the best translator available on your machine: a local
+   LLM if one is running (recommended, see [docs/MODELS.md](docs/MODELS.md)),
+   a self-hosted LibreTranslate, or the bundled FuguMT / OPUS-MT models.
+4. Removes the original lettering and typesets the translation into the bubble.
+5. Keeps the result, so a page is never translated twice.
 
-Originals are never modified on the site; you can flip between original and
-translation at any time.
+## Install the desktop app
 
-## Setup
+Ready-made packages for Linux x86_64 are on the
+[Releases page](https://github.com/d-safro/fukidashi/releases). Each one
+carries its own Node.js runtime, so nothing else has to be installed.
 
-You need:
+| System | File | Install |
+| --- | --- | --- |
+| Fedora, RHEL, openSUSE | `fukidashi-<version>-1.x86_64.rpm` | `sudo dnf install ./fukidashi-*.rpm` |
+| Debian, Ubuntu, Mint | `fukidashi_<version>_amd64.deb` | `sudo apt install ./fukidashi_*.deb` |
+| Arch, Manjaro, EndeavourOS | `fukidashi-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -U fukidashi-*.pkg.tar.zst` (a `PKGBUILD` is attached too) |
+| Any distribution | `Fukidashi-<version>-x86_64.AppImage` | `chmod +x` it and run it |
+| Any distribution, one file | `fukidashi-<version>-linux-x64.run` | `chmod +x` it and run it; it unpacks itself into `~/.local/share/fukidashi` on first start |
+| Any distribution, no root | `fukidashi-<version>-linux-x64.tar.gz` | unpack, then `./fukidashi/install.sh` (adds a menu entry and `~/.local/bin/fukidashi`) |
 
-- Node.js 20 or newer with npm (built and tested with Node 22)
-- git
-- A Firefox-based browser, version 115 or newer (Firefox, LibreWolf, Zen, Floorp, Waterfox…)
-- About 2.5 GB of free disk space (1.6 GB build dependencies, 500 MB models, 370 MB built extension)
+Start **Fukidashi** from the application menu, or run `fukidashi`. The first
+start offers a one-time download of the AI models (about 1.1 GB, into
+`~/.local/share/fukidashi/models`); `fukidashi fetch-models` does the same from
+a terminal. That download is the only time Fukidashi uses the internet.
 
-### 1. Get the code
+For the best translations also install [Ollama](https://ollama.com) and one of
+the models in [docs/MODELS.md](docs/MODELS.md). Fukidashi starts Ollama by
+itself when it is installed.
+
+## Build from source
+
+You need Node.js 20 or newer with npm, git, and for the extension a
+Firefox-based browser (version 115 or newer). About 4 GB of free disk space.
 
 ```bash
 git clone https://github.com/d-safro/fukidashi.git
@@ -42,210 +62,269 @@ git clone https://github.com/d-safro/fukidashi.git
 cd fukidashi
 ```
 
-### 2. Install the build tools
-
 ```bash
 npm install
 ```
-
-### 3. Download the models (once)
 
 ```bash
 npm run fetch-models
 ```
 
-This is the only step that uses the network at all: about 500 MB from Hugging
-Face into `models/`. The models are not stored in this repository. Re-running
-the command skips files that are already there.
-
-### 4. Build the extension
-
 ```bash
 npm run build
 ```
 
-The result is `dist/`, a complete, self-contained extension.
+`fetch-models` is the only step that uses the network (about 1.1 GB from
+Hugging Face, once; `npm run fetch-models -- --minimal` fetches Japanese →
+English only, about 360 MB). `npm run build` builds the browser extension into
+`dist/`; `npm run package:app` builds the packages listed above into
+`release/out/`. In a source checkout, `npm run app` and
+`npm run translate -- <folder>` stand in for the `fukidashi` command.
 
-### 5. Load it into the browser
-
-Pick one:
-
-- **Temporary (works in every Firefox-based browser).** Open
-  `about:debugging#/runtime/this-firefox`, click *Load Temporary Add-on…* and
-  choose `dist/manifest.json`. It stays until the browser closes.
-- **Permanent.** Build the package:
-
-  ```bash
-  npm run package
-  ```
-
-  Rename `web-ext-artifacts/fukidashi_local_manga_translator-0.1.0.zip` to end
-  in `.xpi`. In `about:config` set `xpinstall.signatures.required` to `false`,
-  then open `about:addons` → gear icon → *Install Add-on From File…* and pick
-  the `.xpi`. LibreWolf, Firefox Developer Edition, Nightly and ESR honour
-  that setting; release Firefox does not, so use the temporary method there.
-  The package is about 260 MB, too large for addons.mozilla.org signing.
-- **Development.** `npm start` launches a throwaway Firefox profile with the
-  extension loaded; `npm run watch` rebuilds the scripts on change.
-
-### 6. Check that it works
-
-Open a page with Japanese manga images and press `Alt+Shift+T` (or use the
-toolbar button). Images get a dashed outline while they are being translated.
-To verify the install without visiting any site:
+## Desktop app: translate a folder
 
 ```bash
-npm run test:e2e
+fukidashi
 ```
 
-It should end with `E2E PASS`.
+opens the app in your browser at `http://127.0.0.1:7575`. Pick the folder with
+your pages, choose the languages and press Translate. The translated pages are
+written to a new folder next to the original (`My Manga` → `My Manga [en]`),
+sub-folders (chapters) are kept, and pages that are already done are skipped,
+so an interrupted run continues where it stopped. A before/after viewer shows
+every page with the text that was read and how it was translated.
 
-### Updating
+The same thing from the command line:
 
 ```bash
-git pull
+fukidashi translate "/path/to/My Manga" --from ja --to en
 ```
 
 ```bash
-npm install && npm run fetch-models && npm run build
+fukidashi translate "/path/to/manhwa" --from ko --to es --out "/path/to/output"
 ```
 
-Then reload the extension from `about:debugging` (temporary install) or
-reinstall the rebuilt `.xpi`.
+Useful options: `--engine auto|llm|builtin|libre`, `--model <ollama tag>`,
+`--format keep|png|webp|jpg`, `--no-caps`, `--force`, `--keep-llm`.
+`fukidashi --help` lists everything.
 
-## Use
+### LLMs: on when needed, off when you are done
 
-- Toolbar button → **Translate this page**, or `Alt+Shift+T`.
-- **Always translate on this site** turns on automatic mode for that site;
-  pages are translated as they come near the viewport.
-- **Show originals / translations**, or `Alt+Shift+O`, flips back and forth.
+- When the app starts and Ollama is installed but not running, the app starts
+  it. A model is loaded into memory only when a page needs it.
+- **Turn off LLMs** (in the app, in the extension's popup, or
+  `fukidashi llm-off`) unloads every model from GPU and RAM at once.
+- When the app closes — the *Quit* button, Ctrl+C, logging out — it unloads
+  every model and stops the Ollama server it started. `fukidashi translate`
+  does the same at the end of a run.
+- Both behaviours are switches in the app ("Turn LLMs off when Fukidashi
+  closes", "Start Ollama together with Fukidashi") and are on by default.
+
+## Browser extension
+
+Load it:
+
+- **Temporary (every Firefox-based browser):** open
+  `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on…* → pick
+  `dist/manifest.json`. Lasts until the browser closes.
+- **Permanent:** `npm run package`, rename the file in `web-ext-artifacts/` to
+  end in `.xpi`, set `xpinstall.signatures.required` to `false` in
+  `about:config`, then install it from `about:addons` → gear → *Install Add-on
+  From File…*. LibreWolf, Firefox Developer Edition, Nightly and ESR honour
+  that setting; release Firefox does not.
+- **Development:** `npm start` launches a throwaway Firefox with the extension.
+
+Use it:
+
+- Toolbar button → choose **from / to** language → **Translate this page**
+  (`Alt+Shift+T`). The language choice is remembered per site.
+- **Always translate on this site** makes it automatic there.
+- **Show originals / translations** (`Alt+Shift+O`) flips back and forth.
 - Right-click an image → **Translate this image**.
 
-A dashed outline marks an image being worked on. The first page takes a few
-seconds longer while the models load.
+**Saved pages.** Every translated page is kept in the browser profile (up to
+800 MB by default, oldest removed first). Flipping back a page or reopening a
+chapter later shows the translation instantly without doing any work again.
 
-### Better translations with a local LLM (optional)
+**Speed.** Firefox gives extensions neither threads nor the GPU, so a page
+takes several seconds in the browser. If the desktop app is running
+(`fukidashi`), the extension hands each page to it on this computer and gets
+it back several times faster; it also makes every language pair and your local
+LLM available without extra configuration. Nothing else changes, and the
+extension falls back to the in-browser engine when the app is not running.
 
-The built-in translator is fast but literal. An LLM on your machine sees the
-whole page as context and produces much more natural dialogue.
+## Translators
 
-1. Start Ollama so it accepts the extension:
-   `OLLAMA_ORIGINS="moz-extension://*" ollama serve`
-   (for the systemd service: `systemctl edit ollama`, add
-   `Environment="OLLAMA_ORIGINS=moz-extension://*"`, restart).
-2. Settings → Translator → *Local LLM server* → **Find models on this computer**.
+| Translator | Quality | Needs |
+| --- | --- | --- |
+| **Local LLM** (Ollama, LM Studio, llama.cpp, KoboldCpp, text-generation-webui, Jan, LocalAI) | Best. Sees the whole page as context, keeps tone and swearing. | A model from [docs/MODELS.md](docs/MODELS.md) |
+| **LibreTranslate** (self-hosted) | Similar to built-in | `pip install libretranslate` |
+| **Built-in** FuguMT / OPUS-MT | Literal, weakest on Japanese | Nothing |
 
-The prompt tells the model to translate faithfully with no softening. If a
-model refuses or skips a line anyway, that line is translated by the built-in
-model instead, so nothing is dropped or bleeped. Only `127.0.0.1`, `localhost`
-and `[::1]` are accepted as server addresses.
+`Auto` (the default) uses a local LLM when one is running and the built-in
+models otherwise. Whatever is chosen, a line the translator refuses, skips or
+bleeps (`f**k`) is redone by the built-in models, so nothing is dropped or
+censored. Only `127.0.0.1`, `localhost` and `[::1]` are accepted as server
+addresses.
+
+Built-in models exist for Japanese/Korean/Chinese/Spanish → English and
+English → Spanish/Chinese/Japanese; other pairs go through English. Anything
+**into Korean** needs a local LLM. The extension bundles the → English models
+plus English → Spanish; the desktop app uses all of them.
+
+Using Ollama from the extension directly (without the desktop app) requires
+starting it with `OLLAMA_ORIGINS="moz-extension://*"`.
 
 ## Privacy, concretely
 
-- Model files are bundled; `env.allowRemoteModels = false`. There is no
+- Model files are on disk; remote model loading is switched off. There is no
   download-at-runtime path.
-- The background page and its workers run under this content-security policy:
-  `connect-src 'self' blob: data: http://127.0.0.1:* http://localhost:* http://[::1]:*`.
-  They cannot open a connection to any internet host.
+- The extension's background page runs under
+  `connect-src 'self' blob: data: http://127.0.0.1:* http://localhost:* http://[::1]:*`
+  and cannot open a connection to any internet host.
 - Image bytes are read by the content script inside the page that is already
-  showing the image (normally from the browser cache) and passed only to the
-  extension's own background page.
-- Translated pages are cached in memory only (60 pages) and vanish when the
-  browser closes. Idle model workers are shut down after five minutes.
-- Manifest declares `data_collection_permissions: none`. No telemetry.
-- No word lists, masking or "safe mode" anywhere in the code.
+  showing the image and passed only to the extension's own background page
+  (and from there, if it is running, to the desktop app on the same computer).
+- The desktop app listens on `127.0.0.1` only, checks the `Host` header,
+  requires a per-run token for everything that touches folders, and accepts
+  page requests only from the extension, never from web pages.
+- No telemetry. No word lists, masking or "safe mode" anywhere in the code.
 
-## Architecture
+## How it is built
 
 ```
-page ── content.js ──(image bytes)──► background page ──► worker pools
-          ▲                              │  cache, queue    ├─ detect  ×1-2  comic-text-detector + render
-          └────(translated WebP)─────────┘  local-LLM call  ├─ ocr     ×2-4  manga-ocr
-                                                            └─ mt      ×1    FuguMT ja→en
+            ┌──────────────── src/core (shared, plain JS) ────────────────┐
+            │ detector · ocr · ocr-lines · cleaner · render · translate*   │
+            └───────────────▲──────────────────────────────▲──────────────┘
+   Firefox extension        │                              │      Desktop app
+   content.js → background ─┤ worker pools (WASM)          ├─ app/engine.mjs (native ONNX Runtime, Skia)
+        saved pages (IndexedDB)                            │  app/jobs.mjs   folders
+        └───── optional fast path: http://127.0.0.1:7575 ──┘  app/server.mjs local web UI + API
 ```
 
 | Path | Role |
 | --- | --- |
-| `src/core/` | Platform-neutral pipeline: `detector.js`, `ocr.js`, `cleaner.js` (erase + bubble area search), `translate-mt.js`, `translate-llm.js`, `image.js`. Runs unchanged in Node for tests. |
-| `src/worker/` | ONNX Runtime Web + transformers.js host, canvas typesetting (`render.js`). |
-| `src/background/` | Worker pools, job scheduling, cache, messaging, context menu, shortcuts. |
-| `src/content/` | Image discovery, byte reading, image swapping, status toast. |
-| `src/popup/`, `src/options/` | UI. |
-| `scripts/` | `fetch-models.mjs`, `build.mjs` (esbuild). |
-| `test/` | `pipeline.node.mjs` (core in Node), `e2e.firefox.mjs` (real Firefox via geckodriver). |
-
-Design decisions:
-
-- **Manifest V2 with a persistent background page.** Models stay loaded
-  between pages; Firefox-based browsers keep supporting MV2.
-- **Worker pools instead of threads.** Firefox gives extension pages no
-  `SharedArrayBuffer`, so ONNX Runtime is single-threaded. Detection, OCR and
-  translation each run in their own workers to use several cores.
-- **Image replacement, not DOM overlays.** The translated page is a new image
-  with identical dimensions, so every reader layout, zoom mode and lazy loader
-  keeps working.
-- **CPU-only runtime.** WebGPU is not available to extension workers in
-  Firefox on Linux today; the build aliases ONNX Runtime to its WASM backend.
+| `src/core/` | The pipeline: detection, OCR, text removal, typesetting, translation routing. Runs unchanged in a browser worker and in Node. |
+| `src/worker/`, `src/background/`, `src/content/`, `src/popup/`, `src/options/` | The extension. |
+| `app/` | The desktop app: engine, folder jobs, CLI, local server and web UI. |
+| `scripts/` | Model download, build, translator benchmark, sample pages, launcher. |
+| `test/` | Fixtures, the one-page runner, end-to-end tests. |
 
 ## Models
 
-| Model | Purpose | Size | License |
+| Model | Purpose | Size | Licence |
 | --- | --- | --- | --- |
 | [comic-text-detector](https://github.com/dmMaze/comic-text-detector) (ONNX by mayocream) | text blocks + text mask | 95 MB | Apache-2.0 |
 | [manga-ocr](https://github.com/kha-white/manga_ocr) (ONNX by onnx-community, 8-bit) | Japanese OCR | 117 MB | Apache-2.0 |
-| [FuguMT ja→en](https://huggingface.co/staka/fugumt-ja-en) (ONNX by Kadonox, 8-bit) | translation | 145 MB | CC-BY-SA 4.0 |
-| Comic Neue | lettering font | 60 KB | OFL 1.1 |
+| [PP-OCRv6 small rec](https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx) | Chinese, English, Spanish line OCR | 21 MB | Apache-2.0 |
+| [PP-OCRv5 Korean rec](https://huggingface.co/PaddlePaddle/korean_PP-OCRv5_mobile_rec_onnx) | Korean line OCR | 13 MB | Apache-2.0 |
+| [FuguMT](https://huggingface.co/staka/fugumt-ja-en) ja↔en (ONNX by Kadonox, 8-bit) | built-in translation | 145 MB each | CC-BY-SA 4.0 |
+| [OPUS-MT](https://github.com/Helsinki-NLP/Opus-MT) ko-en, zh-en, es-en, en-es, en-zh (ONNX by Xenova, 8-bit) | built-in translation | 120 MB each | CC-BY 4.0 |
 
-## Measured (Ryzen laptop, 24 threads, Firefox 161)
+Local LLMs are not bundled; see [docs/MODELS.md](docs/MODELS.md).
 
-| Stage | Time per page (9 bubbles) |
-| --- | --- |
-| Text detection | 5.8 s |
-| OCR (4 workers) | 2.2 s |
-| Translation, built-in | 0.9 s |
-| Translation, local LLM (gemma4 e2b, warm) | about 1 s |
-| Erase + typeset + encode | 0.2 s |
-| **Total** | **about 9 s**, pages ahead of the viewport are prepared in advance |
+## Tor Browser
+
+The extension works in Tor Browser at the **Standard** security level (the
+Safer and Safest levels switch off WebAssembly, which the models need). Tor
+Browser does not keep unsigned add-ons, so it is loaded per session:
+
+1. Copy the built extension to a place Tor Browser can read. For the Flatpak
+   Tor Browser Launcher that is its own data folder:
+   `cp -al dist ~/.var/app/org.torproject.torbrowser-launcher/data/fukidashi-extension`
+2. In Tor Browser open `about:debugging#/runtime/this-firefox` → *Load
+   Temporary Add-on…* → pick `manifest.json` in that folder.
+3. Open `about:addons` → Fukidashi → set **Run in Private Windows** to *Allow*
+   (Tor Browser is always in private mode; without this the add-on does nothing).
+
+On its own, the extension uses the built-in translators there, and saved pages
+last until Tor Browser closes. Tor Browser blocks every connection to programs
+on your computer, so the desktop app and local LLMs are out of reach unless
+you add one exception in `about:config`:
+
+`network.proxy.no_proxies_on` = `127.0.0.1:7575`
+
+With that set and the desktop app running, Tor Browser gets the same speed and
+translation quality as Firefox. Connections to that port never leave your
+computer. The trade-off: a website could detect that something answers on that
+port, which makes your browser slightly more distinguishable. Leave it unset
+if that matters more to you than translation quality.
 
 ## Tests
 
 ```bash
-npm run test:pipeline
+npm test
 ```
+
+runs the unit tests (language routing, sentence splitting, refusal and
+bleep detection, line splitting, model choice).
+
+```bash
+npm run test:app
+```
+
+starts the desktop app's server and checks a full folder job, the extension
+endpoints and every security rule (146 checks; `-- --fake` skips the models).
+`npm run test:app:ui` drives the app's page in headless Firefox.
 
 ```bash
 npm run test:e2e
 ```
 
-The end-to-end test installs `dist/` into headless Firefox, opens a local
-reader page with a synthetic manga page (`test/fixtures/`, original artwork),
-and checks that plain, `<picture>` and cross-origin images are translated,
-that small images are ignored, and that the original/translated toggle
-restores everything. Add `--llm=<ollama model>` to exercise the LLM path.
+installs the built extension into headless Firefox and checks translation of
+plain, `<picture>` and cross-origin images, the original/translated toggle,
+saved pages across a reload, and a Korean page. Options:
+`--app=http://127.0.0.1:7575` (through the desktop app), `--engine=auto`
+(local LLM), `--binary=<path to another Firefox-based browser>`.
+
+```bash
+node test/run-page.mjs test/fixtures/page-ko.png --from ko --to en
+```
+
+runs one image through the native engine and writes a before/after comparison
+to `test/out/`. `npm run fetch-samples` downloads a few real comic pages in all
+five languages (Pepper&Carrot by David Revoy, CC BY 4.0) for testing.
+
+```bash
+npm run bench:translators
+```
+
+scores every model of your local Ollama server on profanity-heavy dialogue.
+
+## Measured
+
+On a 24-thread laptop with an RTX 4050 (6 GB), while it was busy with other
+work, one page with nine bubbles:
+
+| Path | Time per page |
+| --- | --- |
+| Extension alone, in the browser (WASM, single-threaded) | about 15 s |
+| Extension through the desktop app, built-in translator | about 6 s |
+| Extension through the desktop app, local LLM (Gemma-4 E4B abliterated, warm) | about 4 s |
+| A page seen before (saved pages) | 0.25 s |
 
 ## Known limits
 
-- **English → Japanese is not implemented yet.** The translation model for it
-  is fetched and the pipeline is direction-aware, but there is no English OCR
-  model in the bundle.
-- Only `<img>` elements. Readers that draw pages on `<canvas>` or use CSS
-  background images are not handled.
-- Sound effects and stylised lettering drawn into the art are often missed or
-  left alone by design (only text recognised as Japanese is replaced).
-- Text over busy artwork is removed with a smooth fill, not a true inpainting
-  model, so screentone under the text is blurred.
-- The built-in translator is sentence-level and literal; it can mistranslate
-  subject-less lines. Use a local LLM for quality.
-- About 9 s per page on CPU. Detection is the bottleneck.
-- Tested on a synthetic page only; real scans will surface more edge cases.
+- Tested on synthetic manga pages and on Pepper&Carrot (painted colour comic,
+  CC BY) in all five languages. Real black-and-white scans with screentone and
+  furigana will surface edge cases that these do not.
+- Only `<img>` pages in the extension. Readers that draw onto a `<canvas>` or
+  use CSS background images are not handled.
+- Sound effects and lettering that is part of the artwork (signs, banners) are
+  detected and deliberately left alone.
+- Text over busy artwork is removed with a smooth or texture-continuing fill,
+  not a learned inpainting model; heavy screentone can show a seam.
+- Korean OCR uses a small model and now and then misreads a syllable; a local
+  LLM usually corrects it from context.
+- Built-in translation into Korean does not exist; that needs a local LLM.
+- Japanese line breaking has no dictionary, so a break can fall inside a word.
+- The in-browser engine is slow because Firefox gives extensions neither
+  threads nor the GPU. The desktop app is the fix; WebGPU would be another
+  once Firefox exposes it to extension workers.
+- Packages are Linux x86_64 only.
 
-## Roadmap
+## Licences
 
-1. English → Japanese: add an English OCR model and line segmentation.
-2. Faster detection: prune the unused line head from the detector, try an
-   int8 build, and use WebGPU once Firefox exposes it to extension workers.
-3. `<canvas>` and background-image readers.
-4. Proper inpainting (LaMa) for text over artwork.
-5. Per-bubble editing: click a bubble to see the OCR text and fix the translation.
-6. Optional on-disk cache, opt-in.
-7. Vertical typesetting for the Japanese output direction.
+Code: MIT. Bundled lettering fonts: Grandstander and Bangers, SIL OFL 1.1.
+Models keep their own licences (table above; local LLMs: see their model
+cards, summarised in [docs/MODELS.md](docs/MODELS.md)).

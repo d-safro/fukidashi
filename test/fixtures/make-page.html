@@ -1,12 +1,18 @@
 <!doctype html>
-<!-- Source for the synthetic manga test page (rendered to page-ja.png with
-     `firefox --headless --screenshot`). Original content, no third-party art. -->
-<html lang="ja">
+<!-- Source for the synthetic test pages (original content, no third-party art).
+     Rendered to page-<lang>.png by test/fixtures/build.sh:
+       make-page.html?lang=ja|ko|zh|es|en -->
+<html>
 <meta charset="utf-8">
 <style>
+  @font-face { font-family: "Comic"; font-weight: 700; src: url("../../node_modules/@fontsource/comic-neue/files/comic-neue-latin-700-normal.woff2"); }
   html, body { margin: 0; background: #fff; }
-  .page { position: relative; width: 1100px; height: 1560px; background: #fff; overflow: hidden;
-          font-family: "Noto Sans CJK JP", "Noto Sans JP", sans-serif; font-weight: 700; color: #111; }
+  .page { position: relative; width: 1100px; height: 1560px; background: #fff; overflow: hidden; font-weight: 700; color: #111; }
+  .ja { font-family: "Noto Sans CJK JP", sans-serif; }
+  .ko { font-family: "Noto Sans CJK KR", sans-serif; }
+  .zh { font-family: "Noto Sans CJK SC", sans-serif; }
+  .es, .en { font-family: "Comic", "Comic Neue", sans-serif; }
+  .en .t { text-transform: uppercase; }
   .panel { position: absolute; border: 5px solid #111; overflow: hidden; }
   .tone { background-image: radial-gradient(#555 28%, transparent 30%); background-size: 7px 7px; background-color: #ddd; }
   .tone2 { background-image: repeating-linear-gradient(115deg, #bbb 0 2px, #f4f4f4 2px 9px); }
@@ -16,66 +22,105 @@
   .fig::before, .fig::after { content: ""; position: absolute; top: 38%; width: 14%; height: 9%; background: #111; border-radius: 50%; }
   .fig::before { left: 24%; } .fig::after { right: 24%; }
   .hair { position: absolute; background: #111; border-radius: 60% 60% 10% 10%; }
-  .bubble { position: absolute; background: #fff; border: 4px solid #111; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center; }
+  .bubble { position: absolute; background: #fff; border: 4px solid #111; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
   .bubble.spiky { border-radius: 18% 30% 22% 34% / 30% 20% 34% 22%; border-width: 6px; }
   .bubble.box { border-radius: 6px; }
-  .v { writing-mode: vertical-rl; text-orientation: upright; line-height: 1.35; letter-spacing: 1px; white-space: pre; }
-  .h { white-space: pre; line-height: 1.3; }
-  .free { position: absolute; }
+  .t { white-space: pre; text-align: center; line-height: 1.3; }
+  .t.v { writing-mode: vertical-rl; text-orientation: upright; line-height: 1.35; letter-spacing: 1px; text-align: start; }
+  .free { position: absolute; color: #fff; -webkit-text-stroke: 2px #000; paint-order: stroke fill; }
 </style>
-<div class="page">
-  <!-- panel 1 -->
+<div class="page" id="page">
   <div class="panel sky" style="left:30px; top:30px; width:1040px; height:470px;">
     <div class="hair" style="left:400px; top:120px; width:250px; height:190px;"></div>
     <div class="fig" style="left:420px; top:170px; width:210px; height:330px;"></div>
-    <div class="bubble" style="right:40px; top:30px; width:250px; height:360px;">
-      <div class="v" style="font-size:36px;">今日は本当に
-いい天気だな。
-散歩に行こう。</div>
-    </div>
-    <div class="bubble" style="left:50px; top:60px; width:230px; height:330px;">
-      <div class="v" style="font-size:34px;">待って！
-財布を家に
-忘れてきた！</div>
-    </div>
+    <div class="bubble" style="right:40px; top:30px; width:250px; height:360px;"><div class="t" data-k="0"></div></div>
+    <div class="bubble" style="left:50px; top:60px; width:230px; height:330px;"><div class="t" data-k="1"></div></div>
   </div>
-  <!-- panel 2 -->
   <div class="panel tone" style="left:30px; top:520px; width:500px; height:500px;">
     <div class="hair" style="left:40px; top:210px; width:220px; height:170px;"></div>
     <div class="fig" style="left:55px; top:255px; width:190px; height:300px;"></div>
-    <div class="bubble spiky" style="right:25px; top:30px; width:230px; height:400px;">
-      <div class="v" style="font-size:40px;">ふざけんな、
-このクソ野郎！</div>
-    </div>
+    <div class="bubble spiky" style="right:25px; top:30px; width:230px; height:400px;"><div class="t" data-k="2"></div></div>
   </div>
-  <!-- panel 3 -->
   <div class="panel tone2" style="left:550px; top:520px; width:520px; height:500px;">
     <div class="hair" style="left:270px; top:190px; width:220px; height:170px;"></div>
     <div class="fig" style="left:285px; top:235px; width:190px; height:300px;"></div>
-    <div class="bubble" style="left:30px; top:35px; width:220px; height:300px;">
-      <div class="v" style="font-size:32px;">お前には
-関係ない
-だろう。</div>
-    </div>
-    <div class="bubble" style="left:60px; top:360px; width:150px; height:120px;">
-      <div class="v" style="font-size:30px;">…え？</div>
-    </div>
+    <div class="bubble" style="left:30px; top:35px; width:220px; height:300px;"><div class="t" data-k="3"></div></div>
+    <div class="bubble" style="left:60px; top:360px; width:150px; height:120px;"><div class="t" data-k="4"></div></div>
   </div>
-  <!-- panel 4 -->
   <div class="panel dark" style="left:30px; top:1040px; width:1040px; height:490px;">
-    <div class="bubble box" style="right:30px; top:25px; width:120px; height:420px;">
-      <div class="v" style="font-size:30px;">その夜、事件は起きた。</div>
-    </div>
-    <div class="bubble" style="left:360px; top:60px; width:320px; height:190px;">
-      <div class="h" style="font-size:34px;">助けてくれ！
-誰かいないのか！</div>
-    </div>
-    <div class="free v" style="left:110px; top:60px; font-size:44px; color:#fff; -webkit-text-stroke: 2px #000; paint-order: stroke fill;">絶対に許さない</div>
-    <div class="bubble" style="left:400px; top:270px; width:200px; height:205px;">
-      <div class="v" style="font-size:24px;">もう二度と
-会いたくない。</div>
-    </div>
+    <div class="bubble box" id="narr" style="right:30px; top:25px; width:120px; height:420px;"><div class="t" data-k="5"></div></div>
+    <div class="bubble" style="left:360px; top:60px; width:320px; height:190px;"><div class="t" data-k="6"></div></div>
+    <div class="free t" id="free" data-k="7" style="left:110px; top:60px;"></div>
+    <div class="bubble" style="left:400px; top:270px; width:200px; height:205px;"><div class="t" data-k="8"></div></div>
   </div>
 </div>
+<script>
+// [text, font size px, vertical?]
+const PAGES = {
+  ja: [
+    ['今日は本当に\nいい天気だな。\n散歩に行こう。', 36, 1],
+    ['待って！\n財布を家に\n忘れてきた！', 34, 1],
+    ['ふざけんな、\nこのクソ野郎！', 40, 1],
+    ['お前には\n関係ない\nだろう。', 32, 1],
+    ['…え？', 30, 1],
+    ['その夜、事件は起きた。', 30, 1],
+    ['助けてくれ！\n誰かいないのか！', 34, 0],
+    ['絶対に許さない', 44, 1],
+    ['もう二度と\n会いたくない。', 24, 1],
+  ],
+  ko: [
+    ['오늘 날씨\n진짜 좋다.\n산책하러 가자.', 30, 0],
+    ['잠깐만!\n지갑을 집에\n두고 왔어!', 30, 0],
+    ['장난치지 마,\n이 개새끼야!', 32, 0],
+    ['너랑은\n상관없잖아.', 30, 0],
+    ['…뭐?', 28, 0],
+    ['그날 밤,\n사건이\n일어났다.', 22, 0],
+    ['살려줘!\n거기 누구 없어요!', 32, 0],
+    ['절대 용서 못 해', 44, 0],
+    ['다시는 보고\n싶지 않아.', 24, 0],
+  ],
+  zh: [
+    ['今天天气真好。\n我们去散步吧。', 36, 1],
+    ['等一下！\n我把钱包\n忘在家里了！', 30, 0],
+    ['别他妈开玩笑了，\n你这个混蛋！', 38, 1],
+    ['这跟你\n没关系吧。', 30, 0],
+    ['……啊？', 28, 0],
+    ['那天晚上，出事了。', 30, 1],
+    ['救命啊！\n有人吗！', 34, 0],
+    ['我绝对不会原谅你', 44, 1],
+    ['我再也不想\n见到你了。', 24, 0],
+  ],
+  es: [
+    ['Hoy hace un día\nrealmente bueno.\nVamos a pasear.', 26, 0],
+    ['¡Espera!\n¡Olvidé la\ncartera en casa!', 26, 0],
+    ['¡No me jodas,\nmaldito hijo\nde puta!', 30, 0],
+    ['Eso no es\nasunto tuyo.', 28, 0],
+    ['...¿Eh?', 26, 0],
+    ['Esa noche,\nocurrió\nel\nincidente.', 19, 0],
+    ['¡Ayúdenme!\n¿No hay nadie?', 32, 0],
+    ['Jamás te lo\nperdonaré', 40, 0],
+    ['No quiero\nvolver a\nverte nunca.', 22, 0],
+  ],
+  en: [
+    ['The weather is\nreally nice today.\nLet\'s go for\na walk.', 24, 0],
+    ['Wait! I left\nmy wallet\nat home!', 26, 0],
+    ['Don\'t fuck\nwith me, you\nson of a bitch!', 26, 0],
+    ['That\'s none\nof your\nbusiness.', 26, 0],
+    ['...Huh?', 24, 0],
+    ['That\nnight,\nit all\nwent\nwrong.', 19, 0],
+    ['Help me!\nIs anyone there?!', 28, 0],
+    ['I\'ll never\nforgive you', 40, 0],
+    ['I never\nwant to see\nyou again.', 22, 0],
+  ],
+};
+const lang = new URLSearchParams(location.search).get('lang') || 'ja';
+document.documentElement.lang = lang;
+document.getElementById('page').classList.add(lang);
+for (const el of document.querySelectorAll('.t')) {
+  const [text, size, vertical] = PAGES[lang][+el.dataset.k];
+  el.textContent = text;
+  el.style.fontSize = size + 'px';
+  if (vertical) el.classList.add('v');
+}
+</script>
 </html>

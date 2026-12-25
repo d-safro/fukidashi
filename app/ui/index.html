@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Fukidashi</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" id="brand">
+    <img src="/icon.svg" alt="" width="34" height="34">
+    <span class="brand-name">Fukidashi</span>
+  </a>
+  <p class="tagline">Translates folders of manga pages on this computer</p>
+</header>
+
+<main>
+  <!-- no token: the page was opened without the link from the terminal -->
+  <section id="locked" class="panel narrow" hidden>
+    <h1>Open the link from the terminal</h1>
+    <p>This page needs the private address the app printed when it started, the one that ends in <code>?token=…</code>. Paste it here, or start Fukidashi again: it opens the right address by itself.</p>
+    <form id="unlock" class="line">
+      <input id="unlock-value" type="text" autocomplete="off" spellcheck="false" aria-label="Address or token from the terminal" placeholder="http://127.0.0.1:7575/?token=…">
+      <button class="primary" type="submit">Open the app</button>
+    </form>
+    <p id="unlock-error" class="error" role="alert"></p>
+  </section>
+
+  <section id="problem" class="panel narrow" hidden>
+    <h1 id="problem-title">The app is not answering</h1>
+    <p id="problem-text"></p>
+    <button id="problem-retry" type="button">Try again</button>
+  </section>
+
+  <!-- first start of an installed copy: the AI models have to be fetched once -->
+  <section id="models" class="panel narrow" hidden>
+    <h1>One download before the first page</h1>
+    <p>Fukidashi reads and translates with AI models that run on this computer. They are not part of the installer, so they are downloaded once now: about <b>1.1 GB</b> from Hugging Face into <code id="models-dir"></code>.</p>
+    <p>This is the only time Fukidashi uses the internet. Your pages never leave this computer.</p>
+    <div class="line">
+      <button id="models-start" class="primary" type="button">Download the models</button>
+      <span id="models-status" role="status"></span>
+    </div>
+    <progress id="models-bar" max="1" value="0" hidden></progress>
+    <p id="models-error" class="error" role="alert"></p>
+  </section>
+
+  <section id="setup" class="setup" hidden>
+    <div class="panel picker">
+      <h2><span class="num">1</span>Pick the folder with your pages</h2>
+      <form id="path-form" class="line">
+        <input id="path" type="text" autocomplete="off" spellcheck="false" aria-label="Folder path" placeholder="Paste a folder path">
+        <button type="submit">Go</button>
+      </form>
+      <nav id="shortcuts" class="chips" aria-label="Shortcuts"></nav>
+      <nav id="crumbs" class="crumbs" aria-label="Current folder"></nav>
+      <ul id="folders" class="folders"></ul>
+      <p id="picker-error" class="error" role="alert"></p>
+    </div>
+
+    <div class="panel options">
+      <h2><span class="num">2</span>Choose how to translate</h2>
+
+      <div class="found" id="found">
+        <p class="found-count" id="found-count"></p>
+        <p class="found-text" id="found-text"></p>
+      </div>
+
+      <div class="langs">
+        <label class="field">From
+          <select id="source"></select>
+        </label>
+        <button id="swap" type="button" class="icon" title="Swap the two languages" aria-label="Swap the two languages">&#8644;</button>
+        <label class="field">To
+          <select id="target"></select>
+        </label>
+      </div>
+
+      <label class="field">Translator
+        <select id="translator"></select>
+      </label>
+      <p id="llm-status" class="hint"></p>
+      <div id="llm-control" class="llm-control" hidden>
+        <p id="llm-loaded" class="hint"></p>
+        <button id="llm-off" type="button">Turn off LLMs</button>
+        <label class="check"><input type="checkbox" id="llm-off-exit" checked> Turn LLMs off when Fukidashi closes</label>
+        <label class="check"><input type="checkbox" id="llm-start" checked> Start Ollama together with Fukidashi</label>
+      </div>
+
+      <details id="servers">
+        <summary>Other local servers</summary>
+        <div class="line">
+          <label class="field grow">LLM server address
+            <input id="llm-url" type="text" spellcheck="false" placeholder="http://127.0.0.1:11434">
+          </label>
+          <label class="field">Speaks
+            <select id="llm-api">
+              <option value="ollama">Ollama</option>
+              <option value="openai">OpenAI-style</option>
+            </select>
+          </label>
+          <button id="llm-check" type="button">Look for models</button>
+        </div>
+        <label class="field">LibreTranslate address
+          <input id="libre-url" type="text" spellcheck="false" placeholder="http://127.0.0.1:5000">
+        </label>
+        <p class="hint">Only addresses on this computer (127.0.0.1 or localhost) are accepted.</p>
+      </details>
+
+      <label class="check"><input id="uppercase" type="checkbox"> <span>ALL-CAPS lettering, like most printed comics</span></label>
+      <label class="check"><input id="force" type="checkbox"> <span>Redo pages already translated</span></label>
+
+      <label class="field">Save pages as
+        <select id="format">
+          <option value="keep">The same type as each original</option>
+          <option value="png">PNG (sharpest, largest)</option>
+          <option value="webp">WebP (small)</option>
+          <option value="jpg">JPEG</option>
+        </select>
+      </label>
+
+      <label class="field" for="output">Save to</label>
+      <div class="line">
+        <input id="output" type="text" spellcheck="false" aria-label="Output folder">
+        <button id="output-reset" type="button" title="Go back to the suggested folder">Reset</button>
+      </div>
+      <p class="hint">Your original pages are never changed.</p>
+
+      <p id="start-error" class="error" role="alert"></p>
+      <button id="start" class="primary big" type="button" disabled>Translate</button>
+    </div>
+  </section>
+
+  <section id="run" class="run" hidden>
+    <div class="panel run-head">
+      <div class="run-top">
+        <div>
+          <h1 id="run-name"></h1>
+          <p id="run-sub" class="hint"></p>
+        </div>
+        <div class="actions">
+          <button id="stop" type="button">Stop</button>
+          <button id="open-output" type="button" class="primary" hidden>Open output folder</button>
+          <button id="another" type="button" hidden>Translate another folder</button>
+        </div>
+      </div>
+      <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Pages done">
+        <div class="bar" id="bar"></div>
+        <span class="pct" id="pct">0%</span>
+      </div>
+      <p id="run-status" class="run-status" aria-live="polite"></p>
+      <ul class="counts" id="counts">
+        <li data-status="translated"><b id="n-translated">0</b> translated</li>
+        <li data-status="unchanged"><b id="n-unchanged">0</b> without text</li>
+        <li data-status="skipped"><b id="n-skipped">0</b> already done</li>
+        <li data-status="failed"><b id="n-failed">0</b> failed</li>
+      </ul>
+      <p id="run-error" class="error" role="alert"></p>
+    </div>
+    <ol id="grid" class="grid"></ol>
+  </section>
+</main>
+
+<dialog id="viewer" class="viewer" aria-labelledby="v-name">
+  <header class="v-head">
+    <div class="v-title">
+      <h2 id="v-name"></h2>
+      <span id="v-pos" class="hint"></span>
+    </div>
+    <div class="seg" role="group" aria-label="What to show">
+      <button type="button" data-mode="compare" aria-pressed="true">Compare</button>
+      <button type="button" data-mode="out" aria-pressed="false">Translated</button>
+      <button type="button" data-mode="in" aria-pressed="false">Original</button>
+    </div>
+    <div class="v-nav">
+      <button id="v-prev" type="button" class="icon" title="Previous page (left arrow)" aria-label="Previous page">&#8592;</button>
+      <button id="v-next" type="button" class="icon" title="Next page (right arrow)" aria-label="Next page">&#8594;</button>
+      <button id="v-close" type="button">Close</button>
+    </div>
+  </header>
+  <div class="v-body">
+    <div class="stage" id="stage">
+      <div class="compare" id="compare">
+        <img id="v-base" alt="" draggable="false">
+        <img id="v-over" alt="" draggable="false">
+        <div class="handle" id="v-handle" aria-hidden="true"><span></span></div>
+        <span class="side left" id="v-left">Original</span>
+        <span class="side right" id="v-right">Translated</span>
+        <div class="mark" id="v-mark" hidden></div>
+      </div>
+      <p id="v-wait" class="hint v-wait" hidden></p>
+    </div>
+    <aside class="v-side">
+      <p id="v-meta" class="v-meta"></p>
+      <p id="v-note" class="hint"></p>
+      <ol id="v-pairs" class="pairs"></ol>
+      <p class="hint keys">Left and right arrows change the page. O switches between original and translated. Drag across the page to compare.</p>
+    </aside>
+  </div>
+</dialog>
+
+<footer class="foot">
+  <p><strong>Everything runs on this computer.</strong> Your pages and their text are never sent anywhere; the app only talks to 127.0.0.1.</p>
+  <p class="foot-right"><span id="version"></span> <button id="quit" type="button" class="link" hidden>Quit the app</button></p>
+</footer>
+</body>
+</html>

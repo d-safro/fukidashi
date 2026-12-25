@@ -16,37 +16,75 @@
     </header>
 
     <section>
+      <h2>Languages</h2>
+      <label class="row"><span>Translate from</span><select id="source"></select></label>
+      <label class="row"><span>Translate to</span><select id="target"></select></label>
+      <p class="hint">These are the defaults. The toolbar popup remembers a different choice per site, so a manhwa site can stay on Korean while a manga site stays on Japanese.</p>
+      <p id="langnote" class="hint warn" hidden></p>
+    </section>
+
+    <section>
       <h2>Translator</h2>
       <label class="row"><span>Engine</span>
         <select id="engine">
-          <option value="builtin">Built-in (FuguMT) – runs inside the browser</option>
+          <option value="auto">Auto – a local LLM if one is running, otherwise built-in</option>
           <option value="llm">Local LLM server on this computer</option>
+          <option value="libre">LibreTranslate on this computer</option>
+          <option value="builtin">Built-in models (FuguMT / OPUS-MT)</option>
         </select>
       </label>
-      <p class="hint">The built-in translator is a plain translation model with no content filter. A local LLM gives noticeably more natural dialogue because it sees the whole page as context. If the LLM refuses or skips a line, that line is translated by the built-in model instead, so nothing is ever dropped or bleeped.</p>
+      <p class="hint">A local LLM reads the whole page as context and translates far more accurately and naturally than the small built-in models, swearing included. If it refuses, skips or bleeps a line, that line is translated by the built-in models instead, so nothing is dropped or censored. Currently: <b id="who">…</b></p>
 
       <fieldset id="llmbox">
         <legend>Local LLM server</legend>
-        <label class="row"><span>API</span>
-          <select id="api">
-            <option value="ollama">Ollama</option>
-            <option value="openai">OpenAI-compatible (llama.cpp, LM Studio, KoboldCpp…)</option>
-          </select>
-        </label>
+        <label class="row"><span>Program</span><select id="preset"></select></label>
         <label class="row"><span>Address</span><input id="url" type="text" spellcheck="false" placeholder="http://127.0.0.1:11434"></label>
         <label class="row"><span>Model</span>
-          <input id="model" type="text" spellcheck="false" list="models" placeholder="e.g. gemma3:12b">
+          <input id="model" type="text" spellcheck="false" list="models" placeholder="leave empty to pick the best one found">
           <datalist id="models"></datalist>
         </label>
         <div class="row"><button id="detect">Find models on this computer</button><span id="llmstatus" class="hint"></span></div>
-        <p class="hint">Ollama only answers browser extensions it has been told about. Start it with <code>OLLAMA_ORIGINS="moz-extension://*"</code> (for the systemd service: <code>systemctl edit ollama</code>, add <code>Environment="OLLAMA_ORIGINS=moz-extension://*"</code>, restart).</p>
-        <p class="hint">Only <code>127.0.0.1</code>, <code>localhost</code> and <code>[::1]</code> are accepted. Any other address is rejected, and the extension's security policy blocks it as well.</p>
+        <div id="recommended"></div>
+        <p class="hint">Ollama only answers browser extensions it has been told about: start it with <code>OLLAMA_ORIGINS="moz-extension://*"</code>. The Fukidashi desktop app does not need this, because it talks to Ollama itself.</p>
       </fieldset>
+
+      <fieldset id="librebox">
+        <legend>LibreTranslate</legend>
+        <label class="row"><span>Address</span><input id="libreurl" type="text" spellcheck="false" placeholder="http://127.0.0.1:5000"></label>
+        <p class="hint">A self-hosted LibreTranslate server (<code>pip install libretranslate</code>, then <code>libretranslate</code>). Quality is close to the built-in models.</p>
+      </fieldset>
+      <p class="hint">Every address on this page must be <code>127.0.0.1</code>, <code>localhost</code> or <code>[::1]</code>. Anything else is rejected, and the extension's security policy blocks it as well.</p>
+    </section>
+
+    <section>
+      <h2>Speed</h2>
+      <label class="row"><span>Desktop app</span>
+        <select id="appmode">
+          <option value="auto">Use it whenever it is running</option>
+          <option value="off">Never, do everything in the browser</option>
+        </select>
+      </label>
+      <label class="row"><span>Address</span><input id="appurl" type="text" spellcheck="false" placeholder="http://127.0.0.1:7575"></label>
+      <p class="hint">Firefox gives extensions neither threads nor the GPU, so a page takes several seconds in the browser. The Fukidashi desktop app (<code>npm run app</code> in the project folder) runs the same models natively. While it is running, pages are sent to it on this computer and come back several times faster. Status: <b id="appstatus">…</b></p>
+      <label class="row"><span>Translate ahead</span>
+        <select id="ahead">
+          <option value="near">Pages near the one I am reading</option>
+          <option value="all">Every page image as soon as the tab opens</option>
+        </select>
+      </label>
+    </section>
+
+    <section>
+      <h2>Saved pages</h2>
+      <label class="row switch"><input type="checkbox" id="persist"><span>Keep translated pages between browser restarts</span></label>
+      <label class="row"><span>Use at most (MB)</span><input id="maxmb" type="number" min="50" max="20000" step="50"></label>
+      <p class="hint">A page that was translated once is shown again instantly, whether you flip back a page or reopen the chapter next week. Oldest pages are removed first when the limit is reached. Stored only in this browser profile. In use: <b id="usage">…</b></p>
+      <div class="row"><button id="clear">Delete saved pages</button><span id="cleared" class="hint"></span></div>
     </section>
 
     <section>
       <h2>Lettering</h2>
-      <label class="row switch"><input type="checkbox" id="uppercase"><span>ALL-CAPS comic lettering</span></label>
+      <label class="row switch"><input type="checkbox" id="uppercase"><span>ALL-CAPS comic lettering (English and Spanish)</span></label>
     </section>
 
     <section>
@@ -62,10 +100,9 @@
       <ul class="plain">
         <li>Text detection, OCR and translation run on this computer, from model files shipped inside the extension.</li>
         <li>The extension's background page is restricted by its content-security policy to itself and to loopback addresses. It cannot contact any internet host.</li>
-        <li>No telemetry, no accounts, no API keys. Translated pages are cached in memory only and are gone when the browser closes.</li>
+        <li>No telemetry, no accounts, no API keys.</li>
         <li>No word lists, masking or softening: profanity and crude language are translated as written.</li>
       </ul>
-      <div class="row"><button id="clear">Clear translation cache</button><span id="cleared" class="hint"></span></div>
     </section>
   </main>
   <script src="options.js"></script>

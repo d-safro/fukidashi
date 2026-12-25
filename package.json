@@ -1,7 +1,7 @@
 {
   "name": "fukidashi",
-  "version": "0.1.0",
-  "description": "Fully local manga translator for Firefox-based browsers (Japanese <-> English).",
+  "version": "0.2.0",
+  "description": "Fully local manga translator: Firefox extension and desktop app (Japanese, Korean, Chinese, English, Spanish).",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -11,18 +11,35 @@
     "watch": "node scripts/build.mjs --watch",
     "start": "web-ext run --source-dir dist",
     "package": "npm run build && web-ext build --source-dir dist --artifacts-dir web-ext-artifacts --overwrite-dest",
-    "test:pipeline": "node test/pipeline.node.mjs",
-    "test:e2e": "node test/e2e.firefox.mjs"
+    "package:app": "bash scripts/package.sh",
+    "test": "node --test test/unit/*.test.mjs",
+    "test:e2e": "node test/e2e.firefox.mjs",
+    "test:app": "node test/app/server.test.mjs",
+    "test:app:ui": "node test/app/ui.firefox.mjs",
+    "install-launcher": "node scripts/install-launcher.mjs",
+    "app": "node app/cli.mjs serve",
+    "translate": "node app/cli.mjs translate",
+    "fetch-samples": "node scripts/fetch-samples.mjs",
+    "test:page": "node test/run-page.mjs",
+    "bench:translators": "node scripts/bench-translators.mjs"
   },
   "devDependencies": {
-    "@fontsource/comic-neue": "^5.3.0",
-    "@huggingface/transformers": "^4.3.2",
     "esbuild": "^0.28.2",
     "geckodriver": "^8.0.0",
-    "onnxruntime-node": "^1.30.0",
     "onnxruntime-web": "^1.31.0-dev.20260914-8d85527a0",
     "selenium-webdriver": "^4.51.0",
-    "sharp": "^0.35.6",
     "web-ext": "^10.9.0"
+  },
+  "dependencies": {
+    "@fontsource/bangers": "^5.3.1",
+    "@fontsource/comic-neue": "^5.3.0",
+    "@fontsource/grandstander": "^5.3.1",
+    "@huggingface/transformers": "^4.3.2",
+    "@napi-rs/canvas": "^1.2.1",
+    "onnxruntime-node": "^1.30.0",
+    "sharp": "^0.35.6"
+  },
+  "bin": {
+    "fukidashi": "app/cli.mjs"
   }
 }

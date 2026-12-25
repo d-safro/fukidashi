@@ -3,16 +3,22 @@
 <head>
 <meta charset="utf-8">
 <link rel="stylesheet" href="../ui.css">
-<style>body { width: 320px; }</style>
+<style>body { width: 340px; }</style>
 </head>
 <body class="popup">
   <header>
     <img src="../icons/icon.svg" width="26" height="26" alt="">
     <div>
       <h1>Fukidashi</h1>
-      <p class="sub">Local manga translator · 日本語 → English</p>
+      <p class="sub">Local manga translator</p>
     </div>
   </header>
+
+  <div class="langs">
+    <select id="source" aria-label="Translate from"></select>
+    <button id="swap" class="icon" title="Swap languages" aria-label="Swap languages">⇄</button>
+    <select id="target" aria-label="Translate to"></select>
+  </div>
 
   <button id="translate" class="primary">Translate this page</button>
   <button id="toggle">Show originals / translations</button>
@@ -25,12 +31,19 @@
   <label class="row">
     <span>Translator</span>
     <select id="engine">
-      <option value="builtin">Built-in (FuguMT, fast)</option>
-      <option value="llm">Local LLM (better, needs Ollama etc.)</option>
+      <option value="auto">Auto (best available)</option>
+      <option value="llm">Local LLM</option>
+      <option value="libre">LibreTranslate (local)</option>
+      <option value="builtin">Built-in models</option>
     </select>
   </label>
-  <p id="llmhint" class="hint" hidden></p>
 
+  <dl class="facts">
+    <dt>Translator</dt><dd id="who">…</dd>
+    <dt>Speed</dt><dd id="app">…</dd>
+    <dt>Saved pages</dt><dd id="saved">…</dd>
+  </dl>
+  <button id="llmoff" title="Unloads every LLM from memory (Ollama). One loads again by itself when a page needs it.">Turn off LLMs</button>
   <p id="status" class="status"></p>
 
   <footer>

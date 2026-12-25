@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <path d="M48 8C24 8 6 23 6 42c0 11 6 20 16 26l-5 18 20-12c4 1 7 1 11 1 24 0 42-15 42-33S72 8 48 8z" fill="#fff" stroke="#16161a" stroke-width="6" stroke-linejoin="round"/>
+  <text x="29" y="54" font-family="sans-serif" font-weight="700" font-size="30" fill="#d6336c" text-anchor="middle">あ</text>
+  <path d="M44 42h10m-4-5 5 5-5 5" fill="none" stroke="#16161a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="70" y="54" font-family="sans-serif" font-weight="700" font-size="30" fill="#16161a" text-anchor="middle">A</text>
+</svg>

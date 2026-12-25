@@ -2,8 +2,8 @@
   "manifest_version": 2,
   "name": "Fukidashi – local manga translator",
   "short_name": "Fukidashi",
-  "version": "0.1.0",
-  "description": "Translates manga pages in place (Japanese → English). Detection, OCR and translation all run on your machine; nothing is uploaded and nothing is censored.",
+  "version": "0.2.0",
+  "description": "Translates manga, manhwa and comic pages in place (Japanese, Korean, Chinese, English, Spanish). Detection, OCR and translation all run on your machine; nothing is uploaded and nothing is censored.",
   "browser_specific_settings": {
     "gecko": {
       "id": "fukidashi@localhost.invalid",
@@ -12,7 +12,7 @@
     }
   },
   "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
-  "permissions": ["<all_urls>", "storage", "contextMenus"],
+  "permissions": ["<all_urls>", "storage", "unlimitedStorage", "contextMenus"],
   "background": { "page": "background.html", "persistent": true },
   "content_scripts": [
     {
